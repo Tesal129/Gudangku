@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GudangKu - Sistem Inventaris</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; background: #F5F5F3; color: #1a1a18; min-height: 100vh; }
+
+/* Layout */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* Sidebar */
+.sidebar { width: 200px; min-width: 200px; background: #7B2D0E; color: white; display: flex; flex-direction: column; }
+.sidebar-brand { padding: 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.brand-icon { width: 36px; height: 36px; background: #E85D20; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+.brand-icon svg { width: 20px; height: 20px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.brand-title { font-weight: 600; font-size: 15px; color: white; }
+.brand-sub { font-size: 11px; color: rgba(255,255,255,0.55); }
+.sidebar-section { padding: 16px 12px 6px; font-size: 10px; letter-spacing: 0.08em; color: rgba(255,255,255,0.4); text-transform: uppercase; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 14px; margin: 2px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; color: rgba(255,255,255,0.7); transition: background 0.15s; user-select: none; }
+.nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
+.nav-item.active { background: rgba(255,255,255,0.18); color: white; font-weight: 500; }
+.nav-item svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+/* Main area */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #F5F5F3; }
+.topbar { padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 0.5px solid #e0ddd8; background: #ffffff; }
+.topbar-title h1 { font-size: 18px; font-weight: 600; }
+.topbar-title p { font-size: 12px; color: #888780; margin-top: 2px; }
+.date-badge { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0.5px solid #e0ddd8; border-radius: 8px; font-size: 12px; color: #5F5E5A; background: #F5F5F3; }
+.date-badge svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Content */
+.content { flex: 1; overflow-y: auto; padding: 20px 24px; }
+
+/* Stat cards */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+.stat-card { background: #ffffff; border: 0.5px solid #e0ddd8; border-radius: 12px; padding: 16px; position: relative; overflow: hidden; }
+.stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.stat-card.c-orange::before { background: #E85D20; }
+.stat-card.c-green::before { background: #3B6D11; }
+.stat-card.c-blue::before { background: #185FA5; }
+.stat-card.c-red::before { background: #A32D2D; }
+.stat-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.stat-icon { width: 36px; height: 36px; background: #F5F5F3; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+.stat-icon svg { width: 18px; height: 18px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.stat-badge { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 4px; }
+.stat-badge.orange { background: #FAECE7; color: #993C1D; }
+.stat-badge.green  { background: #EAF3DE; color: #3B6D11; }
+.stat-badge.blue   { background: #E6F1FB; color: #185FA5; }
+.stat-badge.red    { background: #FCEBEB; color: #A32D2D; }
+.stat-label { font-size: 11px; color: #888780; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.stat-value { font-size: 30px; font-weight: 600; color: #1a1a18; }
+
+/* Section card */
+.section-card { background: #ffffff; border: 0.5px solid #e0ddd8; border-radius: 12px; overflow: hidden; }
+.section-header { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 0.5px solid #e0ddd8; }
+.section-title { font-size: 14px; font-weight: 600; }
+.section-sub { font-size: 12px; color: #888780; margin-top: 2px; }
+.lihat-btn { font-size: 12px; color: #5F5E5A; cursor: pointer; padding: 5px 12px; border: 0.5px solid #e0ddd8; border-radius: 8px; background: #F5F5F3; transition: background 0.15s; }
+.lihat-btn:hover { background: #ebe9e4; }
+
+/* Table */
+table { width: 100%; border-collapse: collapse; }
+thead th { padding: 10px 20px; text-align: left; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #888780; font-weight: 500; border-bottom: 0.5px solid #e0ddd8; }
+tbody td { padding: 11px 20px; font-size: 13px; border-bottom: 0.5px solid #f0ede8; color: #1a1a18; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: #faf9f7; }
+.kode-cell { color: #E85D20; font-size: 12px; font-weight: 500; }
+.stok-red   { color: #E24B4A; font-weight: 600; }
+.stok-amber { color: #BA7517; font-weight: 600; }
+.badge { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 4px; font-weight: 500; }
+.badge-kritis  { background: #FCEBEB; color: #A32D2D; }
+.badge-menipis { background: #FAEEDA; color: #854F0B; }
+
+/* Action buttons */
+.btn-detail { font-size: 12px; color: #185FA5; background: #E6F1FB; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; margin-right: 4px; }
+.btn-detail:hover { background: #B5D4F4; }
+.btn-edit { font-size: 12px; color: #E85D20; background: #FAECE7; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; }
+.btn-edit:hover { background: #F5C4B3; }
+
+/* Barang page */
+.search-bar { padding: 14px 20px; border-bottom: 0.5px solid #e0ddd8; display: flex; gap: 10px; }
+.search-input { flex: 1; padding: 8px 12px; border: 0.5px solid #e0ddd8; border-radius: 8px; font-size: 13px; background: #fafaf8; color: #1a1a18; outline: none; }
+.search-input:focus { border-color: #378ADD; }
+.btn-cari { padding: 8px 14px; background: #F5F5F3; border: 0.5px solid #e0ddd8; border-radius: 8px; font-size: 12px; cursor: pointer; color: #5F5E5A; display: flex; align-items: center; gap: 6px; }
+.btn-cari:hover { background: #ebe9e4; }
+.btn-cari svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.table-header { padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 0.5px solid #e0ddd8; }
+.table-title { font-size: 13px; font-weight: 600; }
+.btn-tambah { padding: 7px 14px; background: #E85D20; color: white; border: none; border-radius: 8px; font-size: 12px; cursor: pointer; font-weight: 500; }
+.btn-tambah:hover { background: #C74D18; }
+
+/* Pagination */
+.pagination { padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; border-top: 0.5px solid #e0ddd8; font-size: 12px; color: #888780; }
+.page-btns { display: flex; align-items: center; gap: 4px; }
+.page-btn { padding: 4px 10px; border: 0.5px solid #e0ddd8; border-radius: 4px; cursor: pointer; font-size: 12px; background: #F5F5F3; color: #5F5E5A; }
+.page-btn.active { background: #E85D20; color: white; border-color: #E85D20; }
+.page-btn:hover:not(.active) { background: #ebe9e4; }
+
+/* Modal overlay */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 100; }
+.overlay.visible { display: flex; }
+.modal { background: #ffffff; border-radius: 12px; width: 500px; max-width: calc(100% - 32px); padding: 24px; position: relative; border: 0.5px solid #e0ddd8; box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+.modal-title { font-size: 16px; font-weight: 600; margin-bottom: 2px; }
+.modal-sub { font-size: 12px; color: #888780; margin-bottom: 20px; }
+.modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; cursor: pointer; color: #888780; display: flex; align-items: center; padding: 4px; border-radius: 4px; }
+.modal-close:hover { background: #F5F5F3; color: #1a1a18; }
+.modal-close svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-label { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #888780; font-weight: 500; }
+.form-input, .form-select, .form-textarea {
+  padding: 8px 10px; border: 0.5px solid #e0ddd8; border-radius: 8px;
+  font-size: 13px; background: #fafaf8; color: #1a1a18; font-family: inherit; outline: none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: #378ADD; }
+.form-textarea { resize: vertical; min-height: 72px; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.btn-batal { padding: 8px 16px; border: 0.5px solid #e0ddd8; border-radius: 8px; background: #F5F5F3; font-size: 13px; cursor: pointer; color: #5F5E5A; }
+.btn-batal:hover { background: #ebe9e4; }
+.btn-simpan { padding: 8px 16px; background: #E85D20; color: white; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 500; }
+.btn-simpan:hover { background: #C74D18; }
+
+/* Laporan placeholder */
+.placeholder { padding: 60px 24px; text-align: center; color: #888780; }
+.placeholder svg { width: 40px; height: 40px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 12px; }
+
+/* Sidebar bottom */
+.sidebar-bottom { margin-top: auto; border-top: 1px solid rgba(255,255,255,0.12); padding: 10px 8px; }
+.sidebar-user { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 2px; }
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: #E85D20; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: white; flex-shrink: 0; }
+.user-info { overflow: hidden; }
+.user-name  { font-size: 12px; font-weight: 500; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-email { font-size: 10px; color: rgba(255,255,255,0.5); }
+.nav-logout { color: rgba(255,160,140,0.9) !important; }
+.nav-logout:hover { background: rgba(220,60,40,0.2) !important; color: #ffb09a !important; }
+
+/* Login screen */
+.login-screen {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  background: linear-gradient(135deg, #4a1500 0%, #7c2d12 50%, #c2410c 100%);
+  overflow: hidden;
+}
+.login-screen::before {
+  content:''; position:absolute; width:480px; height:480px;
+  background:rgba(255,255,255,0.04); border-radius:50%;
+  top:-160px; right:-160px; pointer-events:none;
+}
+.login-screen::after {
+  content:''; position:absolute; width:320px; height:320px;
+  background:rgba(255,255,255,0.04); border-radius:50%;
+  bottom:-100px; left:-100px; pointer-events:none;
+}
+.login-card {
+  background:#fff; border-radius:20px;
+  box-shadow:0 24px 60px rgba(0,0,0,0.3);
+  width:100%; max-width:400px; padding:44px 40px;
+  position:relative; z-index:1;
+  animation:fadeUp .4s ease both;
+}
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(20px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.login-brand { display:flex; align-items:center; gap:10px; margin-bottom:32px; }
+.login-brand-icon {
+  width:40px; height:40px; background:#e8500a; border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 4px 12px rgba(232,80,10,0.35);
+}
+.login-brand-name { font-size:15px; font-weight:700; color:#1c1917; }
+.login-brand-sub  { font-size:11px; color:#78716c; margin-top:1px; }
+.login-header { margin-bottom:24px; }
+.login-header h2 { font-size:22px; font-weight:800; color:#1c1917; margin-bottom:4px; }
+.login-header p  { font-size:13px; color:#78716c; }
+.login-err {
+  padding:11px 14px; border-radius:10px; font-size:13px; font-weight:500;
+  margin-bottom:18px; display:none; align-items:center; gap:9px;
+  background:#fef2f2; color:#dc2626; border:1px solid #fecaca;
+}
+.login-err.show { display:flex; }
+.login-field { margin-bottom:16px; }
+.login-label {
+  font-size:11px; font-weight:600; color:#78716c;
+  display:block; margin-bottom:7px;
+  text-transform:uppercase; letter-spacing:0.6px;
+}
+.input-wrap { position:relative; }
+.input-icon {
+  position:absolute; left:13px; top:50%; transform:translateY(-50%);
+  display:flex; align-items:center; pointer-events:none;
+}
+.login-input {
+  width:100%; padding:11px 13px 11px 40px;
+  border:1.5px solid #e7e5e4; border-radius:10px;
+  font-size:14px; font-family:inherit; outline:none;
+  transition:border-color .18s, box-shadow .18s;
+  background:#fafaf9; color:#1c1917;
+}
+.login-input::placeholder { color:#c4b5a5; }
+.login-input:focus {
+  border-color:#e8500a; background:#fff;
+  box-shadow:0 0 0 3px rgba(232,80,10,0.1);
+}
+.toggle-pass {
+  position:absolute; right:12px; top:50%; transform:translateY(-50%);
+  background:none; border:none; cursor:pointer;
+  font-size:15px; color:#c4b5a5; padding:0; line-height:1;
+}
+.toggle-pass:hover { color:#e8500a; }
+.btn-login {
+  width:100%; padding:13px; background:#e8500a;
+  color:white; border:none; border-radius:10px;
+  font-size:14px; font-weight:700; cursor:pointer; font-family:inherit;
+  transition:background .18s, transform .15s, box-shadow .18s;
+  margin-top:8px; display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.btn-login:hover {
+  background:#c2410c; transform:translateY(-1px);
+  box-shadow:0 8px 20px rgba(232,80,10,0.35);
+}
+.btn-login:active { transform:translateY(0); box-shadow:none; }
+.login-footer { text-align:center; margin-top:20px; font-size:11px; color:#c4b5a5; }
+
+.btn-export { display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#EAF3DE;color:#3B6D11;border:0.5px solid #C0DD97;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;transition:background 0.15s; }
+.btn-export:hover { background:#C0DD97; }
+.btn-export svg { width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+
+/* Logout confirm modal */
+.logout-modal { background: white; border-radius: 12px; width: 340px; padding: 24px; border: 0.5px solid #e0ddd8; box-shadow: 0 8px 24px rgba(0,0,0,0.12); text-align: center; }
+.logout-icon { width: 48px; height: 48px; border-radius: 50%; background: #FCEBEB; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; }
+.logout-icon svg { width: 22px; height: 22px; stroke: #A32D2D; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.logout-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.logout-desc  { font-size: 13px; color: #888780; margin-bottom: 20px; }
+.logout-btns  { display: flex; gap: 10px; }
+.btn-logout-cancel  { flex: 1; padding: 9px; border: 0.5px solid #e0ddd8; border-radius: 8px; background: #F5F5F3; font-size: 13px; cursor: pointer; color: #5F5E5A; }
+.btn-logout-cancel:hover { background: #ebe9e4; }
+.btn-logout-confirm { flex: 1; padding: 9px; background: #A32D2D; color: white; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 500; }
+.btn-logout-confirm:hover { background: #7B1F1F; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:white;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">GudangKu</div>
+        <div class="brand-sub">Sistem Inventaris</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">Menu Utama</div>
+    <div class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" id="nav-barang" onclick="showPage('barang')">
+      <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      Barang
+    </div>
+
+    <div class="sidebar-section">Laporan</div>
+    <div class="nav-item" id="nav-laporan" onclick="showPage('laporan')">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Laporan
+    </div>
+    <div class="nav-item" id="nav-history" onclick="showPage('history')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Riwayat Login
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="user-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name">Admin</div>
+          <div class="user-email">admin@gudangku.id</div>
+        </div>
+      </div>
+      <div class="nav-item nav-logout" onclick="confirmLogout()">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Logout
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-info">
+        <h1>Dashboard</h1>
+        <p>Selamat datang kembali</p>
+      </div>
+      <div class="date-badge">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span id="today-date"></span>
+      </div>
+    </div>
+    <div class="content" id="page-content"></div>
+  </div>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="login-screen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-brand-icon">
+        <svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:white;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/></svg>
+      </div>
+      <div>
+        <div class="login-brand-name">GudangKu</div>
+        <div class="login-brand-sub">Sistem Inventaris</div>
+      </div>
+    </div>
+    <div class="login-header">
+      <h2>Selamat datang</h2>
+      <p>Masuk ke akun GudangKu kamu</p>
+    </div>
+    <div class="login-err" id="login-err">Username atau password salah.</div>
+    <div class="login-field">
+      <label class="login-label">Username</label>
+      <div class="input-wrap">
+        <span class="input-icon">
+          <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:#c4b5a5;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <input class="login-input" id="login-user" type="text" placeholder="Masukkan username" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+    </div>
+    <div class="login-field">
+      <label class="login-label">Password</label>
+      <div class="input-wrap">
+        <span class="input-icon">
+          <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:#c4b5a5;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </span>
+        <input class="login-input" id="login-pass" type="password" placeholder="Masukkan password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+        <button type="button" class="toggle-pass" onclick="togglePassword()">
+          <svg id="toggleIcon" viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#c4b5a5;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+    <button class="btn-login" onclick="doLogin()">Masuk ke GudangKu →</button>
+    <div class="login-footer">© 2026 GudangKu — Sistem Inventaris Gudang</div>
+  </div>
+</div>
+
+<!-- LOGOUT CONFIRM -->
+<div class="overlay" id="logout-overlay" onclick="closeLogout(event)">
+  <div class="logout-modal" onclick="event.stopPropagation()">
+    <div class="logout-icon">
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </div>
+    <div class="logout-title">Keluar dari GudangKu?</div>
+    <div class="logout-desc">Sesi Anda akan diakhiri. Yakin ingin keluar dari GudangKu?</div>
+    <div class="logout-btns">
+      <button class="btn-logout-cancel" onclick="closeLogout()">Batal</button>
+      <button class="btn-logout-confirm" onclick="doLogout()">Ya, Keluar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Tambah Barang Baru</div>
+    <div class="modal-sub">Isi data barang dengan lengkap</div>
+    <button class="modal-close" onclick="closeModal()">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div class="form-grid">
+      <div class="form-group">
+        <div class="form-label">Kode Barang</div>
+        <input class="form-input" id="f-kode" placeholder="contoh: BRG001">
+      </div>
+      <div class="form-group">
+        <div class="form-label">Nama Barang</div>
+        <input class="form-input" id="f-nama" placeholder="Nama barang">
+      </div>
+      <div class="form-group">
+        <div class="form-label">Kategori</div>
+        <select class="form-select" id="f-kategori">
+          <option value="">Pilih kategori</option>
+          <option>Alat Tulis</option>
+          <option>Elektronik</option>
+          <option>Furnitur</option>
+          <option>Makanan & Minuman</option>
+          <option>Packaging</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <div class="form-label">Satuan</div>
+        <select class="form-select" id="f-satuan">
+          <option value="">Pilih satuan</option>
+          <option>Pcs</option>
+          <option>Unit</option>
+          <option>Box</option>
+          <option>Karton</option>
+          <option>Kg</option>
+          <option>Rim</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <div class="form-label">Stok Awal</div>
+        <input class="form-input" id="f-stok" type="number" value="0" min="0">
+      </div>
+      <div class="form-group">
+        <div class="form-label">Harga (Rp)</div>
+        <input class="form-input" id="f-harga" type="number" placeholder="0">
+      </div>
+      <div class="form-group">
+        <div class="form-label">Nama Rak</div>
+        <input class="form-input" id="f-rak" placeholder="contoh: Rak A1">
+      </div>
+      <div class="form-group">
+        <div class="form-label">Stok Minimum</div>
+        <input class="form-input" id="f-stokmin" type="number" value="0" min="0">
+      </div>
+      <div class="form-group full">
+        <div class="form-label">Deskripsi</div>
+        <textarea class="form-textarea" id="f-deskripsi" placeholder="Deskripsi barang (opsional)"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-batal" onclick="closeModal()">Batal</button>
+      <button class="btn-simpan" onclick="simpanBarang()">Simpan Barang</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Data ────────────────────────────────────────────────────
+let barangList = [
+  { kode:'MNM-001', nama:'Air Mineral 600ml',      kategori:'Makanan & Minuman', satuan:'Karton', rak:'Rak E1',   stok:80,  harga:42000 },
+  { kode:'ATK-005', nama:'Buku Tulis A5',           kategori:'Alat Tulis',        satuan:'Pcs',    rak:'Rak B3',   stok:150, harga:12000 },
+  { kode:'ELK-005', nama:'Flashdisk 64GB',          kategori:'Elektronik',        satuan:'Unit',   rak:'Rak A4',   stok:100, harga:85000 },
+  { kode:'MNM-003', nama:'Gula Pasir 1kg',          kategori:'Makanan & Minuman', satuan:'Kg',     rak:'Rak E2',   stok:40,  harga:16000 },
+  { kode:'ATK-001', nama:'Kertas HVS A4 80gr',      kategori:'Alat Tulis',        satuan:'Rim',    rak:'Rak B1',   stok:200, harga:52000 },
+  { kode:'ELK-003', nama:'Keyboard Mechanical',     kategori:'Elektronik',        satuan:'Unit',   rak:'Rak A2',   stok:20,  harga:450000 },
+  { kode:'MNM-002', nama:'Kopi Sachet 20pcs',       kategori:'Makanan & Minuman', satuan:'Box',    rak:'Rak E1',   stok:60,  harga:28000 },
+  { kode:'FRN-001', nama:'Kursi Kantor Ergonomis',  kategori:'Furnitur',          satuan:'Unit',   rak:'Gudang C', stok:10,  harga:1850000 },
+  { kode:'ELK-001', nama:'Laptop Lenovo ThinkPad',  kategori:'Elektronik',        satuan:'Unit',   rak:'Rak A1',   stok:15,  harga:12500000 },
+  { kode:'FRN-002', nama:'Meja Kerja 120cm',        kategori:'Furnitur',          satuan:'Unit',   rak:'Gudang C', stok:5,   harga:2200000 },
+  { kode:'PKG-001', nama:'Kardus Box A3',           kategori:'Packaging',         satuan:'Pcs',    rak:'Rak D1',   stok:3,   harga:5000 },
+  { kode:'PKG-002', nama:'Selotip Coklat',          kategori:'Packaging',         satuan:'Pcs',    rak:'Rak D2',   stok:5,   harga:8000 },
+];
+
+const STOK_MIN = 20;
+let currentPage = 1;
+const PER_PAGE  = 10;
+let searchQuery = '';
+
+// ─── Utils ───────────────────────────────────────────────────
+function fmtHarga(n) {
+  return 'Rp ' + n.toLocaleString('id-ID');
+}
+function statusStok(stok) {
+  if (stok <= 5)  return '<span class="badge badge-kritis">Kritis</span>';
+  if (stok <= STOK_MIN) return '<span class="badge badge-menipis">Menipis</span>';
+  return '<span style="color:#888780;font-size:12px">Normal</span>';
+}
+function stokClass(stok) {
+  if (stok <= 5)  return 'stok-red';
+  if (stok <= STOK_MIN) return 'stok-amber';
+  return '';
+}
+
+// ─── Pages ───────────────────────────────────────────────────
+const pageMeta = {
+  dashboard: { title:'Dashboard',       sub:'Selamat datang kembali' },
+  barang:    { title:'Daftar Barang',   sub:'Kelola stok dan data barang gudang' },
+  laporan:   { title:'Laporan',         sub:'Ringkasan aktivitas gudang' },
+  history:   { title:'Riwayat Login',   sub:'Rekam jejak akses masuk dan keluar sistem' },
+};
+
+function showPage(id) {
+  Object.keys(pageMeta).forEach(k => {
+    const el = document.getElementById('nav-' + k);
+    if (el) el.classList.toggle('active', k === id);
+  });
+  const m = pageMeta[id];
+  document.getElementById('topbar-info').innerHTML =
+    '<h1>' + m.title + '</h1><p>' + m.sub + '</p>';
+  const el = document.getElementById('page-content');
+  if (id === 'dashboard') {
+    el.innerHTML = renderDashboard();
+    setTimeout(() => showPredChart(0), 0);
+  }
+  else if (id === 'barang') { currentPage = 1; searchQuery = ''; el.innerHTML = renderBarang(); }
+  else if (id === 'history') el.innerHTML = renderHistory();
+  else el.innerHTML = renderLaporan();
+}
+
+// ─── Dashboard ───────────────────────────────────────────────
+function renderDashboard() {
+  const menipis = barangList.filter(b => b.stok <= STOK_MIN);
+  const masuk = 85, keluar = 45;
+
+  const tabButtons = menipis.map((b,i) =>
+    `<button onclick="showPredChart(${i})" id="pred-tab-${i}"
+      style="padding:5px 12px;border-radius:6px;border:0.5px solid ${i===0?'#E85D20':'#e0ddd8'};
+      background:${i===0?'#FAECE7':'#F5F5F3'};color:${i===0?'#E85D20':'#5F5E5A'};
+      font-size:11px;font-weight:500;cursor:pointer;transition:all 0.15s">${b.nama}</button>`
+  ).join('');
+
+  const tableRows = menipis.map(b => `
+    <tr>
+      <td>${b.nama}</td>
+      <td>${b.kategori}</td>
+      <td class="${stokClass(b.stok)}">${b.stok}</td>
+      <td>${statusStok(b.stok)}</td>
+    </tr>`).join('');
+
+  return `
+  <div class="stat-grid">
+    <div class="stat-card c-orange">
+      <div class="stat-top">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke:#E85D20;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/></svg></div>
+        <span class="stat-badge orange">Semua</span>
+      </div>
+      <div class="stat-label">Total Barang</div>
+      <div class="stat-value">${barangList.length}</div>
+    </div>
+    <div class="stat-card c-green">
+      <div class="stat-top">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke:#3B6D11;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></div>
+        <span class="stat-badge green">+${masuk}</span>
+      </div>
+      <div class="stat-label">Barang Masuk</div>
+      <div class="stat-value">${masuk}</div>
+    </div>
+    <div class="stat-card c-blue">
+      <div class="stat-top">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke:#185FA5;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></div>
+        <span class="stat-badge blue">-${keluar}</span>
+      </div>
+      <div class="stat-label">Barang Keluar</div>
+      <div class="stat-value">${keluar}</div>
+    </div>
+    <div class="stat-card c-red">
+      <div class="stat-top">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke:#A32D2D;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <span class="stat-badge red">Perlu restock</span>
+      </div>
+      <div class="stat-label">Stok Menipis</div>
+      <div class="stat-value">${menipis.length}</div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Barang dengan stok menipis</div>
+        <div class="section-sub">Perlu segera dilakukan restock</div>
+      </div>
+      <button class="lihat-btn" onclick="showPage('barang')">Lihat semua →</button>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Nama Barang</th><th>Kategori</th><th>Stok</th><th>Status</th>
+      </tr></thead>
+      <tbody>${tableRows}</tbody>
+    </table>
+
+    <!-- Grafik Prediksi -->
+    <div style="border-top:0.5px solid #f0ede8;padding:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <div>
+          <div style="font-size:13px;font-weight:600;color:#1a1a18">Prediksi Stok Habis</div>
+          <div style="font-size:11px;color:#888780;margin-top:2px">Estimasi hari tersisa berdasarkan tren pemakaian</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;font-size:11px;color:#888780;flex-wrap:wrap">
+          <span style="display:flex;align-items:center;gap:5px">
+            <span style="display:inline-block;width:22px;height:2.5px;background:#E85D20;border-radius:2px"></span>Aktual
+          </span>
+          <span style="display:flex;align-items:center;gap:5px">
+            <span style="display:inline-block;width:22px;height:0;border-top:2.5px dashed #E85D20;opacity:0.5"></span>Prediksi
+          </span>
+          <span style="display:flex;align-items:center;gap:5px">
+            <span style="display:inline-block;width:12px;height:12px;background:#FCEBEB;border:1.5px solid #E24B4A;border-radius:2px"></span>Batas min
+          </span>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap" id="pred-tabs">
+        ${tabButtons}
+      </div>
+      <div id="pred-chart-wrap" style="width:100%;overflow:hidden"></div>
+    </div>
+  </div>`;
+}
+
+
+// ─── Prediksi Chart ──────────────────────────────────────────
+const prediksiData = (() => {
+  // Simulasi data historis 6 minggu + prediksi 4 minggu ke depan per barang menipis
+  const configs = [
+    { laju: 3.5 }, // Keyboard Mechanical
+    { laju: 1.2 }, // Kursi Kantor
+    { laju: 2.0 }, // Laptop
+    { laju: 1.5 }, // Meja Kerja
+    { laju: 2.8 }, // Kardus Box
+    { laju: 1.8 }, // Selotip
+  ];
+  return configs;
+})();
+
+function showPredChart(idx) {
+  // Update tab style
+  document.querySelectorAll('[id^="pred-tab-"]').forEach((el, i) => {
+    const active = i === idx;
+    el.style.background    = active ? '#FAECE7' : '#F5F5F3';
+    el.style.color         = active ? '#E85D20' : '#5F5E5A';
+    el.style.borderColor   = active ? '#E85D20' : '#e0ddd8';
+  });
+
+  const menipis = barangList.filter(b => b.stok <= 20);
+  if (!menipis[idx]) return;
+  const b    = menipis[idx];
+  const laju = prediksiData[idx] ? prediksiData[idx].laju : 2;
+  const stokMin = 20;
+
+  // Labels minggu: 6 minggu lalu + sekarang + 4 minggu prediksi
+  const labels = ['M-6','M-5','M-4','M-3','M-2','M-1','Skrg','M+1','M+2','M+3','M+4'];
+  const stokAwal = Math.min(b.stok + Math.round(laju * 6), 200);
+
+  // Aktual: 6 minggu lalu → sekarang (turun sesuai laju)
+  const aktual = [];
+  for (let i = 0; i <= 6; i++) aktual.push(Math.max(0, Math.round(stokAwal - laju * i)));
+
+  // Prediksi: sekarang → 4 minggu ke depan
+  const prediksi = [aktual[6]];
+  for (let i = 1; i <= 4; i++) prediksi.push(Math.max(0, Math.round(aktual[6] - laju * i)));
+
+  // Hari habis
+  const hariHabis = laju > 0 ? Math.round((b.stok - stokMin) / (laju / 7)) : 999;
+  const statusWarna = hariHabis <= 14 ? '#A32D2D' : hariHabis <= 30 ? '#BA7517' : '#3B6D11';
+
+  // SVG dimensions
+  const W = 700, H = 200, PL = 48, PR = 20, PT = 16, PB = 36;
+  const cW = W - PL - PR, cH = H - PT - PB;
+  const maxStok = Math.max(stokAwal, 50);
+  const allVals = [...aktual, ...prediksi.slice(1)];
+
+  function xPos(i)  { return PL + (i / (labels.length - 1)) * cW; }
+  function yPos(v)  { return PT + cH - (v / maxStok) * cH; }
+
+  // Garis batas minimum
+  const minY = yPos(stokMin);
+
+  // Path aktual (0–6)
+  const aktualPath = aktual.map((v,i) => `${i===0?'M':'L'}${xPos(i)},${yPos(v)}`).join(' ');
+
+  // Path prediksi (6–10), dimulai dari titik terakhir aktual
+  const predPath = prediksi.map((v,i) => `${i===0?'M':'L'}${xPos(6+i)},${yPos(v)}`).join(' ');
+
+  // Area fill aktual
+  const aktualArea = aktual.map((v,i) => `${i===0?'M':'L'}${xPos(i)},${yPos(v)}`).join(' ')
+    + ` L${xPos(6)},${yPos(0)} L${xPos(0)},${yPos(0)} Z`;
+
+  // Area fill prediksi
+  const predArea = prediksi.map((v,i) => `${i===0?'M':'L'}${xPos(6+i)},${yPos(v)}`).join(' ')
+    + ` L${xPos(10)},${yPos(0)} L${xPos(6)},${yPos(0)} Z`;
+
+  // Y axis labels
+  const ySteps = [0, Math.round(maxStok*0.25), Math.round(maxStok*0.5), Math.round(maxStok*0.75), maxStok];
+  const yLabels = ySteps.map(v =>
+    `<text x="${PL-6}" y="${yPos(v)+4}" text-anchor="end" font-size="10" fill="#aaa">${v}</text>`
+  ).join('');
+
+  // X axis labels
+  const xLabels = labels.map((l,i) =>
+    `<text x="${xPos(i)}" y="${H-6}" text-anchor="middle" font-size="10" fill="${i>=6?'#E85D20':'#aaa'}">${l}</text>`
+  ).join('');
+
+  // Grid lines
+  const gridLines = ySteps.map(v =>
+    `<line x1="${PL}" y1="${yPos(v)}" x2="${W-PR}" y2="${yPos(v)}" stroke="#f0ede8" stroke-width="1"/>`
+  ).join('');
+
+  // Dots aktual
+  const aktualDots = aktual.map((v,i) =>
+    `<circle cx="${xPos(i)}" cy="${yPos(v)}" r="3.5" fill="white" stroke="#E85D20" stroke-width="2"/>`
+  ).join('');
+
+  // Dots prediksi
+  const predDots = prediksi.slice(1).map((v,i) =>
+    `<circle cx="${xPos(7+i)}" cy="${yPos(v)}" r="3.5" fill="white" stroke="#E85D20" stroke-width="1.5" stroke-dasharray="2,1" opacity="0.7"/>`
+  ).join('');
+
+  // Titik "Sekarang"
+  const nowDot = `<circle cx="${xPos(6)}" cy="${yPos(aktual[6])}" r="5" fill="#E85D20" stroke="white" stroke-width="2"/>`;
+
+  // Label stok sekarang
+  const nowLabel = `<text x="${xPos(6)}" y="${yPos(aktual[6])-12}" text-anchor="middle" font-size="10" font-weight="600" fill="#E85D20">${aktual[6]}</text>`;
+
+  // Vertical divider aktual vs prediksi
+  const divider = `<line x1="${xPos(6)}" y1="${PT}" x2="${xPos(6)}" y2="${H-PB}" stroke="#e0ddd8" stroke-width="1" stroke-dasharray="4,3"/>`;
+
+  // Label "Prediksi" area
+  const predLabel = `<text x="${xPos(8)}" y="${PT+12}" text-anchor="middle" font-size="10" fill="#E85D20" opacity="0.7">— Prediksi —</text>`;
+
+  const svg = `
+  <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto">
+    <defs>
+      <linearGradient id="gradAktual" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#E85D20" stop-opacity="0.15"/>
+        <stop offset="100%" stop-color="#E85D20" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="gradPred" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#E85D20" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="#E85D20" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+
+    ${gridLines}
+
+    <!-- Batas minimum -->
+    <line x1="${PL}" y1="${minY}" x2="${W-PR}" y2="${minY}" stroke="#FCEBEB" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <rect x="${PL}" y="${minY}" width="${cW}" height="${yPos(0)-minY}" fill="#FCEBEB" opacity="0.3"/>
+    <text x="${W-PR-4}" y="${minY-4}" text-anchor="end" font-size="9" fill="#E24B4A">Min: ${stokMin}</text>
+
+    <!-- Area fill -->
+    <path d="${aktualArea}" fill="url(#gradAktual)"/>
+    <path d="${predArea}" fill="url(#gradPred)"/>
+
+    <!-- Divider -->
+    ${divider}
+    ${predLabel}
+
+    <!-- Garis aktual -->
+    <path d="${aktualPath}" fill="none" stroke="#E85D20" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Garis prediksi -->
+    <path d="${predPath}" fill="none" stroke="#E85D20" stroke-width="2" stroke-dasharray="6,4" stroke-linecap="round" opacity="0.6"/>
+
+    ${yLabels}
+    ${xLabels}
+    ${aktualDots}
+    ${predDots}
+    ${nowDot}
+    ${nowLabel}
+  </svg>`;
+
+  // Info box
+  const infoBox = `
+  <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+    <div style="flex:1;min-width:140px;background:#fafaf8;border:0.5px solid #e0ddd8;border-radius:8px;padding:12px">
+      <div style="font-size:10px;color:#888780;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Stok Saat Ini</div>
+      <div style="font-size:22px;font-weight:600;color:${statusWarna}">${b.stok}</div>
+      <div style="font-size:11px;color:#888780">${b.satuan}</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#fafaf8;border:0.5px solid #e0ddd8;border-radius:8px;padding:12px">
+      <div style="font-size:10px;color:#888780;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Laju Pemakaian</div>
+      <div style="font-size:22px;font-weight:600;color:#1a1a18">${laju}</div>
+      <div style="font-size:11px;color:#888780">unit/minggu</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:${hariHabis<=14?'#FCEBEB':hariHabis<=30?'#FAEEDA':'#EAF3DE'};border:0.5px solid ${hariHabis<=14?'#f0c0c0':hariHabis<=30?'#f0d8a0':'#C0DD97'};border-radius:8px;padding:12px">
+      <div style="font-size:10px;color:#888780;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Prediksi Habis</div>
+      <div style="font-size:22px;font-weight:600;color:${statusWarna}">${hariHabis > 365 ? '> 1 thn' : hariHabis + ' hari'}</div>
+      <div style="font-size:11px;color:${statusWarna}">${hariHabis<=14?'Segera restock!':hariHabis<=30?'Perlu perhatian':'Masih aman'}</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#fafaf8;border:0.5px solid #e0ddd8;border-radius:8px;padding:12px">
+      <div style="font-size:10px;color:#888780;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Rekomendasi Restock</div>
+      <div style="font-size:22px;font-weight:600;color:#185FA5">${Math.max(0, Math.round(laju * 8))}</div>
+      <div style="font-size:11px;color:#888780">unit (8 minggu)</div>
+    </div>
+  </div>`;
+
+  document.getElementById('pred-chart-wrap').innerHTML = svg + infoBox;
+}
+
+// ─── Daftar Barang ───────────────────────────────────────────
+function renderBarang() {
+  const filtered = barangList.filter(b =>
+    b.nama.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    b.kode.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+  const total   = filtered.length;
+  const pages   = Math.max(1, Math.ceil(total / PER_PAGE));
+  currentPage   = Math.min(currentPage, pages);
+  const start   = (currentPage - 1) * PER_PAGE;
+  const visible = filtered.slice(start, start + PER_PAGE);
+
+  const rows = visible.map(b => `
+    <tr>
+      <td class="kode-cell">${b.kode}</td>
+      <td>${b.nama}</td>
+      <td>${b.kategori}</td>
+      <td>${b.satuan}</td>
+      <td>${b.rak}</td>
+      <td class="${stokClass(b.stok)}">${b.stok}</td>
+      <td>${fmtHarga(b.harga)}</td>
+      <td>
+        <button class="btn-detail">Detail</button>
+        <button class="btn-edit">Edit</button>
+      </td>
+    </tr>`).join('');
+
+  const pageBtns = [];
+  if (pages > 1) {
+    pageBtns.push(`<button class="page-btn" onclick="changePage(${currentPage-1})" ${currentPage===1?'disabled':''}>← Prev</button>`);
+    for (let i = 1; i <= pages; i++) {
+      pageBtns.push(`<button class="page-btn ${i===currentPage?'active':''}" onclick="changePage(${i})">${i}</button>`);
+    }
+    pageBtns.push(`<button class="page-btn" onclick="changePage(${currentPage+1})" ${currentPage===pages?'disabled':''}>Next →</button>`);
+  }
+
+  return `
+  <div class="section-card">
+    <div class="search-bar">
+      <input class="search-input" id="search-input" placeholder="Cari berdasarkan nama atau kode barang..." value="${searchQuery}" oninput="doSearch(this.value)">
+      <button class="btn-cari" onclick="doSearch(document.getElementById('search-input').value)">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Cari
+      </button>
+    </div>
+    <div class="table-header">
+      <div class="table-title">Data Barang</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-export" onclick="exportBarang()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export Excel
+        </button>
+        <button class="btn-tambah" onclick="openModal()">+ Tambah Barang</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Kode</th><th>Nama Barang</th><th>Kategori</th><th>Satuan</th><th>Nama Rak</th><th>Stok</th><th>Harga</th><th>Aksi</th>
+      </tr></thead>
+      <tbody>${rows || '<tr><td colspan="8" style="text-align:center;padding:24px;color:#888780">Tidak ada barang ditemukan</td></tr>'}</tbody>
+    </table>
+    <div class="pagination">
+      <span>Halaman ${currentPage} dari ${pages} (${total} barang)</span>
+      <div class="page-btns">${pageBtns.join('')}</div>
+    </div>
+  </div>`;
+}
+
+function doSearch(val) {
+  searchQuery = val;
+  currentPage = 1;
+  document.getElementById('page-content').innerHTML = renderBarang();
+}
+
+function changePage(n) {
+  const filtered = barangList.filter(b =>
+    b.nama.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    b.kode.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+  const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  if (n < 1 || n > pages) return;
+  currentPage = n;
+  document.getElementById('page-content').innerHTML = renderBarang();
+}
+
+// ─── Laporan ────────────────────────────────────────────────
+function renderLaporan() {
+  // Hitung data per kategori
+  const kategoriMap = {};
+  barangList.forEach(b => {
+    if (!kategoriMap[b.kategori]) kategoriMap[b.kategori] = { stok: 0, nilai: 0, jumlah: 0 };
+    kategoriMap[b.kategori].stok   += b.stok;
+    kategoriMap[b.kategori].nilai  += b.stok * b.harga;
+    kategoriMap[b.kategori].jumlah += 1;
+  });
+  const kategoriList = Object.entries(kategoriMap).sort((a,b) => b[1].stok - a[1].stok);
+  const maxStok = Math.max(...kategoriList.map(k => k[1].stok));
+  const totalNilai = barangList.reduce((s,b) => s + b.stok * b.harga, 0);
+  const totalStok  = barangList.reduce((s,b) => s + b.stok, 0);
+  const menipis    = barangList.filter(b => b.stok <= 20);
+
+  const katColors = ['#E85D20','#185FA5','#3B6D11','#854F0B','#A32D2D'];
+
+  const barRows = kategoriList.map(([ kat, d ], i) => {
+    const pct = maxStok > 0 ? Math.round((d.stok / maxStok) * 100) : 0;
+    const col = katColors[i % katColors.length];
+    return `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+        <div style="width:130px;font-size:12px;color:#5F5E5A;flex-shrink:0;text-align:right">${kat}</div>
+        <div style="flex:1;background:#F5F5F3;border-radius:4px;height:22px;overflow:hidden">
+          <div style="width:${pct}%;background:${col};height:100%;border-radius:4px;transition:width 0.4s;display:flex;align-items:center;padding-left:8px">
+            ${pct > 15 ? `<span style="font-size:11px;color:white;font-weight:500">${d.stok}</span>` : ''}
+          </div>
+        </div>
+        ${pct <= 15 ? `<span style="font-size:11px;color:#5F5E5A;min-width:28px">${d.stok}</span>` : '<span style="min-width:28px"></span>'}
+      </div>`;
+  }).join('');
+
+  const katTableRows = kategoriList.map(([ kat, d ], i) => {
+    const col = katColors[i % katColors.length];
+    return `<tr>
+      <td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${col};margin-right:8px;vertical-align:middle"></span>${kat}</td>
+      <td style="text-align:center">${d.jumlah}</td>
+      <td style="text-align:center">${d.stok}</td>
+      <td style="text-align:right">${fmtHarga(d.nilai)}</td>
+    </tr>`;
+  }).join('');
+
+  const transaksi = [
+    { tgl:'2026-06-24', kode:'MNM-001', nama:'Air Mineral 600ml',     tipe:'Masuk',  qty:50,  ket:'Restok bulanan' },
+    { tgl:'2026-06-24', kode:'ATK-001', nama:'Kertas HVS A4 80gr',    tipe:'Masuk',  qty:20,  ket:'Pembelian rutin' },
+    { tgl:'2026-06-23', kode:'ELK-001', nama:'Laptop Lenovo ThinkPad',tipe:'Keluar', qty:2,   ket:'Pengiriman ke divisi IT' },
+    { tgl:'2026-06-23', kode:'MNM-002', nama:'Kopi Sachet 20pcs',     tipe:'Keluar', qty:10,  ket:'Konsumsi kantor' },
+    { tgl:'2026-06-22', kode:'FRN-001', nama:'Kursi Kantor Ergonomis',tipe:'Keluar', qty:3,   ket:'Pengiriman ke cabang' },
+    { tgl:'2026-06-22', kode:'PKG-001', nama:'Kardus Box A3',          tipe:'Keluar', qty:12,  ket:'Packing barang keluar' },
+    { tgl:'2026-06-21', kode:'ELK-005', nama:'Flashdisk 64GB',         tipe:'Masuk',  qty:15,  ket:'Pembelian baru' },
+    { tgl:'2026-06-21', kode:'ATK-005', nama:'Buku Tulis A5',          tipe:'Masuk',  qty:50,  ket:'Restok' },
+  ];
+
+  const trsRows = transaksi.map(t => {
+    const badge = t.tipe === 'Masuk'
+      ? `<span class="badge" style="background:#EAF3DE;color:#3B6D11">▲ Masuk</span>`
+      : `<span class="badge" style="background:#FCEBEB;color:#A32D2D">▼ Keluar</span>`;
+    const qtyStyle = t.tipe === 'Masuk' ? 'color:#3B6D11;font-weight:600' : 'color:#E24B4A;font-weight:600';
+    const sign = t.tipe === 'Masuk' ? '+' : '-';
+    return `<tr>
+      <td style="color:#888780;font-size:12px">${t.tgl}</td>
+      <td class="kode-cell">${t.kode}</td>
+      <td>${t.nama}</td>
+      <td>${badge}</td>
+      <td style="${qtyStyle};text-align:center">${sign}${t.qty}</td>
+      <td style="color:#5F5E5A;font-size:12px">${t.ket}</td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <!-- Stat ringkasan -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px">
+    <div class="stat-card c-orange">
+      <div class="stat-top">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke:#E85D20"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+        <span class="stat-badge orange">Total</span>
+      </div>
+      <div class="stat-label">Total Stok Gudang</div>
+      <div class="stat-value">${totalStok}</div>
+    </div>
+    <div class="stat-card c-blue">
+      <div class="stat-top">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke:#185FA5"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <span class="stat-badge blue">Nilai</span>
+      </div>
+      <div class="stat-label">Total Nilai Inventaris</div>
+      <div class="stat-value" style="font-size:18px;margin-top:4px">${fmtHarga(totalNilai)}</div>
+    </div>
+    <div class="stat-card c-red">
+      <div class="stat-top">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke:#A32D2D"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <span class="stat-badge red">Perhatian</span>
+      </div>
+      <div class="stat-label">Barang Stok Menipis</div>
+      <div class="stat-value">${menipis.length}</div>
+    </div>
+  </div>
+
+  <!-- Chart + Tabel kategori -->
+  <div style="background:#EAF3DE;border:0.5px solid #C0DD97;border-radius:10px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:#3B6D11;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#2A5009">Download Laporan Lengkap</div>
+        <div style="font-size:11px;color:#4A8016">File Excel berisi 4 sheet: Ringkasan, Stok per Kategori, Data Barang, Riwayat Transaksi</div>
+      </div>
+    </div>
+    <button onclick="exportLaporan()" style="display:inline-flex;align-items:center;gap:7px;padding:9px 18px;background:#3B6D11;color:white;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap">
+      <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:white;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download Excel
+    </button>
+  </div>
+
+  <!-- Chart + Tabel kategori -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+    <div class="section-card">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Stok per Kategori</div>
+          <div class="section-sub">Perbandingan jumlah stok</div>
+        </div>
+      </div>
+      <div style="padding:20px">${barRows}</div>
+    </div>
+    <div class="section-card">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Ringkasan Kategori</div>
+          <div class="section-sub">Nilai inventaris per kategori</div>
+        </div>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Kategori</th><th style="text-align:center">Item</th><th style="text-align:center">Stok</th><th style="text-align:right">Nilai</th>
+        </tr></thead>
+        <tbody>${katTableRows}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Riwayat transaksi -->
+  <div class="section-card">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Riwayat Transaksi</div>
+        <div class="section-sub">Aktivitas barang masuk dan keluar terbaru</div>
+      </div>
+      <button class="btn-export" onclick="exportLaporan()" style="background:#3B6D11;color:white;border-color:#3B6D11;padding:8px 16px;font-size:13px">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download Laporan Excel
+      </button>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Tanggal</th><th>Kode</th><th>Nama Barang</th><th>Tipe</th><th style="text-align:center">Qty</th><th>Keterangan</th>
+      </tr></thead>
+      <tbody>${trsRows}</tbody>
+    </table>
+  </div>`;
+}
+
+// ─── Login History ────────────────────────────────────────────
+let loginHistory = [
+  { id:1, user:'admin', waktu:'2026-06-25 08:14:32', tipe:'Login',  ip:'192.168.1.10', browser:'Chrome 125', status:'Berhasil' },
+  { id:2, user:'admin', waktu:'2026-06-25 17:02:11', tipe:'Logout', ip:'192.168.1.10', browser:'Chrome 125', status:'Berhasil' },
+  { id:3, user:'admin', waktu:'2026-06-24 09:00:05', tipe:'Login',  ip:'192.168.1.10', browser:'Chrome 125', status:'Berhasil' },
+  { id:4, user:'admin', waktu:'2026-06-24 16:45:50', tipe:'Logout', ip:'192.168.1.10', browser:'Chrome 125', status:'Berhasil' },
+  { id:5, user:'admin', waktu:'2026-06-23 08:30:17', tipe:'Login',  ip:'192.168.1.22', browser:'Firefox 127', status:'Berhasil' },
+  { id:6, user:'admin', waktu:'2026-06-23 12:10:44', tipe:'Login',  ip:'192.168.2.55', browser:'Chrome 125', status:'Gagal' },
+  { id:7, user:'admin', waktu:'2026-06-23 15:58:03', tipe:'Logout', ip:'192.168.1.22', browser:'Firefox 127', status:'Berhasil' },
+  { id:8, user:'admin', waktu:'2026-06-22 07:55:21', tipe:'Login',  ip:'192.168.1.10', browser:'Chrome 125', status:'Berhasil' },
+];
+let historyIdCounter = 9;
+
+function getBrowserInfo() {
+  const ua = navigator.userAgent;
+  if (ua.includes('Firefox')) return 'Firefox';
+  if (ua.includes('Edg'))     return 'Edge';
+  if (ua.includes('Chrome'))  return 'Chrome';
+  if (ua.includes('Safari'))  return 'Safari';
+  return 'Browser';
+}
+function getNowStr() {
+  const n = new Date();
+  const pad = x => String(x).padStart(2,'0');
+  return `${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())} ${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+}
+function addHistory(user, tipe, status) {
+  loginHistory.unshift({
+    id: historyIdCounter++,
+    user, tipe, status,
+    waktu: getNowStr(),
+    ip: '192.168.1.10',
+    browser: getBrowserInfo(),
+  });
+}
+
+function renderHistory() {
+  const totalLogin  = loginHistory.filter(h => h.tipe === 'Login'  && h.status === 'Berhasil').length;
+  const totalLogout = loginHistory.filter(h => h.tipe === 'Logout' && h.status === 'Berhasil').length;
+  const totalGagal  = loginHistory.filter(h => h.status === 'Gagal').length;
+  const lastLogin   = loginHistory.find(h => h.tipe === 'Login' && h.status === 'Berhasil');
+
+  const rows = loginHistory.map(h => {
+    const tipeBadge = h.tipe === 'Login'
+      ? `<span class="badge" style="background:#E6F1FB;color:#185FA5;display:inline-flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:#185FA5;fill:none;stroke-width:2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>Login</span>`
+      : `<span class="badge" style="background:#F5F5F3;color:#5F5E5A;display:inline-flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:#5F5E5A;fill:none;stroke-width:2.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</span>`;
+    const statusBadge = h.status === 'Berhasil'
+      ? `<span class="badge" style="background:#EAF3DE;color:#3B6D11">✓ Berhasil</span>`
+      : `<span class="badge" style="background:#FCEBEB;color:#A32D2D">✗ Gagal</span>`;
+    return `<tr>
+      <td style="color:#888780;font-size:12px;font-variant-numeric:tabular-nums">${h.waktu}</td>
+      <td style="font-weight:500">${h.user}</td>
+      <td>${tipeBadge}</td>
+      <td>${statusBadge}</td>
+      <td style="color:#5F5E5A;font-size:12px;font-family:monospace">${h.ip}</td>
+      <td style="color:#5F5E5A;font-size:12px">${h.browser}</td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px">
+    <div class="stat-card c-blue">
+      <div class="stat-top">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke:#185FA5;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></div>
+        <span class="stat-badge blue">Total</span>
+      </div>
+      <div class="stat-label">Total Login</div>
+      <div class="stat-value">${totalLogin}</div>
+    </div>
+    <div class="stat-card c-green">
+      <div class="stat-top">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke:#3B6D11;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></div>
+        <span class="stat-badge green">Total</span>
+      </div>
+      <div class="stat-label">Total Logout</div>
+      <div class="stat-value">${totalLogout}</div>
+    </div>
+    <div class="stat-card c-red">
+      <div class="stat-top">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke:#A32D2D;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>
+        <span class="stat-badge red">Perhatian</span>
+      </div>
+      <div class="stat-label">Login Gagal</div>
+      <div class="stat-value">${totalGagal}</div>
+    </div>
+    <div class="stat-card c-orange">
+      <div class="stat-top">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke:#E85D20;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <span class="stat-badge orange">Terakhir</span>
+      </div>
+      <div class="stat-label">Login Terakhir</div>
+      <div style="font-size:12px;font-weight:500;margin-top:6px;color:#1a1a18">${lastLogin ? lastLogin.waktu : '-'}</div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Log Aktivitas Login</div>
+        <div class="section-sub">${loginHistory.length} entri tercatat</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-export" onclick="exportHistory()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export Excel
+        </button>
+        <button class="lihat-btn" onclick="clearHistory()" style="color:#A32D2D;border-color:#F0C0C0">
+          <svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:inline;vertical-align:middle;margin-right:4px"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          Hapus semua
+        </button>
+      </div>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Waktu</th><th>User</th><th>Aktivitas</th><th>Status</th><th>IP Address</th><th>Browser</th>
+      </tr></thead>
+      <tbody>${rows || '<tr><td colspan="6" style="text-align:center;padding:24px;color:#888780">Belum ada riwayat login</td></tr>'}</tbody>
+    </table>
+  </div>`;
+}
+
+// ─── Export Excel ─────────────────────────────────────────────
+function xlsxDownload(sheetData, sheetName, fileName) {
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(sheetData);
+  // Auto column width
+  const colWidths = sheetData[0].map((_, ci) => ({
+    wch: Math.max(...sheetData.map(r => String(r[ci] || '').length)) + 2
+  }));
+  ws['!cols'] = colWidths;
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  XLSX.writeFile(wb, fileName);
+}
+
+function exportBarang() {
+  const header = ['Kode', 'Nama Barang', 'Kategori', 'Satuan', 'Nama Rak', 'Stok', 'Harga (Rp)'];
+  const rows = barangList.map(b => [b.kode, b.nama, b.kategori, b.satuan, b.rak, b.stok, b.harga]);
+  xlsxDownload([header, ...rows], 'Data Barang', 'GudangKu_DataBarang.xlsx');
+}
+
+function exportLaporan() {
+  const wb = XLSX.utils.book_new();
+  const now = getNowStr();
+
+  // ── Sheet 1: Ringkasan ──────────────────────────────────────
+  const totalStok  = barangList.reduce((s,b) => s + b.stok, 0);
+  const totalNilai = barangList.reduce((s,b) => s + b.stok * b.harga, 0);
+  const menipis    = barangList.filter(b => b.stok <= 20).length;
+  const ringkasan  = [
+    ['LAPORAN GUDANGKU'],
+    ['Digenerate pada:', now],
+    [],
+    ['Metrik',          'Nilai'],
+    ['Total Stok Gudang', totalStok],
+    ['Total Nilai Inventaris (Rp)', totalNilai],
+    ['Barang Stok Menipis', menipis],
+    ['Total Jenis Barang',  barangList.length],
+  ];
+  const ws1 = XLSX.utils.aoa_to_sheet(ringkasan);
+  ws1['!cols'] = [{wch:30},{wch:24}];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Ringkasan');
+
+  // ── Sheet 2: Stok per Kategori ──────────────────────────────
+  const kategoriMap = {};
+  barangList.forEach(b => {
+    if (!kategoriMap[b.kategori]) kategoriMap[b.kategori] = { stok:0, nilai:0, jumlah:0 };
+    kategoriMap[b.kategori].stok   += b.stok;
+    kategoriMap[b.kategori].nilai  += b.stok * b.harga;
+    kategoriMap[b.kategori].jumlah += 1;
+  });
+  const katHeader = ['Kategori', 'Jumlah Item', 'Total Stok', 'Total Nilai (Rp)'];
+  const katRows   = Object.entries(kategoriMap)
+    .sort((a,b) => b[1].stok - a[1].stok)
+    .map(([kat, d]) => [kat, d.jumlah, d.stok, d.nilai]);
+  const ws2 = XLSX.utils.aoa_to_sheet([katHeader, ...katRows]);
+  ws2['!cols'] = [{wch:24},{wch:14},{wch:12},{wch:20}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Stok per Kategori');
+
+  // ── Sheet 3: Semua Barang ───────────────────────────────────
+  const barangHeader = ['Kode', 'Nama Barang', 'Kategori', 'Satuan', 'Nama Rak', 'Stok', 'Harga (Rp)', 'Total Nilai (Rp)', 'Status Stok'];
+  const barangRows   = barangList.map(b => [
+    b.kode, b.nama, b.kategori, b.satuan, b.rak, b.stok, b.harga, b.stok * b.harga,
+    b.stok <= 5 ? 'Kritis' : b.stok <= 20 ? 'Menipis' : 'Normal'
+  ]);
+  const ws3 = XLSX.utils.aoa_to_sheet([barangHeader, ...barangRows]);
+  ws3['!cols'] = [{wch:10},{wch:26},{wch:20},{wch:8},{wch:10},{wch:6},{wch:14},{wch:16},{wch:12}];
+  XLSX.utils.book_append_sheet(wb, ws3, 'Data Barang');
+
+  // ── Sheet 4: Riwayat Transaksi ──────────────────────────────
+  const transaksi = [
+    { tgl:'2026-06-24', kode:'MNM-001', nama:'Air Mineral 600ml',      tipe:'Masuk',  qty:50,  ket:'Restok bulanan' },
+    { tgl:'2026-06-24', kode:'ATK-001', nama:'Kertas HVS A4 80gr',     tipe:'Masuk',  qty:20,  ket:'Pembelian rutin' },
+    { tgl:'2026-06-23', kode:'ELK-001', nama:'Laptop Lenovo ThinkPad', tipe:'Keluar', qty:2,   ket:'Pengiriman ke divisi IT' },
+    { tgl:'2026-06-23', kode:'MNM-002', nama:'Kopi Sachet 20pcs',      tipe:'Keluar', qty:10,  ket:'Konsumsi kantor' },
+    { tgl:'2026-06-22', kode:'FRN-001', nama:'Kursi Kantor Ergonomis', tipe:'Keluar', qty:3,   ket:'Pengiriman ke cabang' },
+    { tgl:'2026-06-22', kode:'PKG-001', nama:'Kardus Box A3',           tipe:'Keluar', qty:12,  ket:'Packing barang keluar' },
+    { tgl:'2026-06-21', kode:'ELK-005', nama:'Flashdisk 64GB',          tipe:'Masuk',  qty:15,  ket:'Pembelian baru' },
+    { tgl:'2026-06-21', kode:'ATK-005', nama:'Buku Tulis A5',           tipe:'Masuk',  qty:50,  ket:'Restok' },
+  ];
+  const trsHeader = ['Tanggal', 'Kode Barang', 'Nama Barang', 'Tipe', 'Qty', 'Keterangan'];
+  const trsRows   = transaksi.map(t => [t.tgl, t.kode, t.nama, t.tipe, t.qty, t.ket]);
+  const ws4 = XLSX.utils.aoa_to_sheet([trsHeader, ...trsRows]);
+  ws4['!cols'] = [{wch:12},{wch:12},{wch:26},{wch:8},{wch:6},{wch:28}];
+  XLSX.utils.book_append_sheet(wb, ws4, 'Riwayat Transaksi');
+
+  XLSX.writeFile(wb, `GudangKu_Laporan_${now.slice(0,10)}.xlsx`);
+}
+
+function exportHistory() {
+  const header = ['Waktu', 'Username', 'Aktivitas', 'Status', 'IP Address', 'Browser'];
+  const rows   = loginHistory.map(h => [h.waktu, h.user, h.tipe, h.status, h.ip, h.browser]);
+  const wb     = XLSX.utils.book_new();
+  const ws     = XLSX.utils.aoa_to_sheet([header, ...rows]);
+  ws['!cols']  = [{wch:20},{wch:12},{wch:10},{wch:10},{wch:16},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Riwayat Login');
+  XLSX.writeFile(wb, `GudangKu_RiwayatLogin_${getNowStr().slice(0,10)}.xlsx`);
+}
+
+function clearHistory() {
+  if (confirm('Hapus semua riwayat login?')) {
+    loginHistory = [];
+    document.getElementById('page-content').innerHTML = renderHistory();
+  }
+}
+
+// ─── Auth ─────────────────────────────────────────────────────
+const USERS = { admin: 'admin123', operator: 'operator123', manager: 'manager123' };
+
+function togglePassword() {
+  const input = document.getElementById('login-pass');
+  const icon  = document.getElementById('toggleIcon');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+  } else {
+    input.type = 'password';
+    icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+  }
+}
+
+function doLogin() {
+  const user = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const err  = document.getElementById('login-err');
+  if (USERS[user] && USERS[user] === pass) {
+    addHistory(user, 'Login', 'Berhasil');
+    err.classList.remove('show');
+    document.getElementById('login-screen').style.display = 'none';
+    document.querySelector('.user-name').textContent   = user.charAt(0).toUpperCase() + user.slice(1);
+    document.querySelector('.user-avatar').textContent = user.charAt(0).toUpperCase();
+  } else {
+    addHistory(user || '(kosong)', 'Login', 'Gagal');
+    err.classList.add('show');
+    document.getElementById('login-pass').value = '';
+    document.getElementById('login-pass').focus();
+  }
+}
+
+function confirmLogout() {
+  document.getElementById('logout-overlay').classList.add('visible');
+}
+function closeLogout(e) {
+  if (!e || e.target === document.getElementById('logout-overlay')) {
+    document.getElementById('logout-overlay').classList.remove('visible');
+  }
+}
+function doLogout() {
+  addHistory('admin', 'Logout', 'Berhasil');
+  document.getElementById('logout-overlay').classList.remove('visible');
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('toggleIcon').textContent = '👁️';
+  document.getElementById('login-pass').type = 'password';
+  document.getElementById('login-err').classList.remove('show');
+  document.getElementById('login-screen').style.display = 'flex';
+  showPage('dashboard');
+}
+
+
+function openModal() {
+  document.getElementById('modal-overlay').classList.add('visible');
+  document.getElementById('f-kode').focus();
+}
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal-overlay')) {
+    document.getElementById('modal-overlay').classList.remove('visible');
+  }
+}
+function simpanBarang() {
+  const kode  = document.getElementById('f-kode').value.trim();
+  const nama  = document.getElementById('f-nama').value.trim();
+  const kat   = document.getElementById('f-kategori').value;
+  const sat   = document.getElementById('f-satuan').value;
+  const stok  = parseInt(document.getElementById('f-stok').value) || 0;
+  const harga = parseInt(document.getElementById('f-harga').value) || 0;
+  const rak   = document.getElementById('f-rak').value.trim();
+
+  if (!kode || !nama || !kat || !sat) {
+    alert('Harap isi kode, nama, kategori, dan satuan barang.');
+    return;
+  }
+  barangList.push({ kode, nama, kategori: kat, satuan: sat, rak: rak || '-', stok, harga });
+  closeModal();
+  showPage('barang');
+}
+
+// Keyboard: Escape menutup modal
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeModal(); closeLogout(); }
+});
+
+// ─── Init ────────────────────────────────────────────────────
+const d = new Date();
+document.getElementById('today-date').textContent =
+  d.toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+showPage('dashboard');
+
+// Tampilkan halaman login saat pertama buka
+document.getElementById('login-screen').style.display = 'flex';
+</script>
+</body>
+</html>

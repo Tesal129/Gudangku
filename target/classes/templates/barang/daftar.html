@@ -1,0 +1,264 @@
+<th:block xmlns:th="http://www.thymeleaf.org"
+          xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+          th:fragment="content">
+
+<style>
+    .page-header { padding: 24px 32px 0; }
+    .page-title { font-size: 22px; font-weight: 700; color: #1c1917; }
+    .page-subtitle { font-size: 13px; color: #a8a29e; margin-top: 4px; }
+    .page-body { padding: 24px 32px; }
+
+    .search-card {
+        background: #fff; border-radius: 16px; padding: 18px 20px;
+        border: 1px solid #fde8d8; margin-bottom: 20px;
+        display: flex; gap: 12px;
+    }
+    .search-card input {
+        flex: 1; padding: 10px 14px;
+        border: 1px solid #e7e5e4; border-radius: 10px;
+        font-size: 14px; font-family: inherit; outline: none;
+        transition: border-color .2s;
+    }
+    .search-card input:focus { border-color: #ea580c; box-shadow: 0 0 0 3px rgba(234,88,12,0.1); }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .toolbar h5 { font-size: 15px; font-weight: 600; color: #1c1917; }
+
+    .modal-overlay {
+        display: none; position: fixed; inset: 0;
+        background: rgba(0,0,0,0.4); z-index: 1000;
+        align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+        background: #fff; border-radius: 16px; width: 100%; max-width: 620px;
+        max-height: 90vh; overflow-y: auto;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        padding: 28px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .modal-title { font-size: 18px; font-weight: 700; color: #1c1917; }
+    .modal-subtitle { font-size: 13px; color: #a8a29e; margin-top: 4px; }
+    .modal-close {
+        background: #f5f5f4; border: none; border-radius: 8px;
+        width: 32px; height: 32px; font-size: 16px;
+        cursor: pointer; display: flex; align-items: center; justify-content: center;
+        color: #78716c; transition: background .2s;
+    }
+    .modal-close:hover { background: #e7e5e4; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12px; font-weight: 600; color: #78716c; text-transform: uppercase; letter-spacing: 0.4px; }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        padding: 10px 14px; border: 1px solid #e7e5e4;
+        border-radius: 10px; font-size: 14px; font-family: inherit;
+        outline: none; transition: border-color .2s; background: #fafaf9;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        border-color: #ea580c;
+        box-shadow: 0 0 0 3px rgba(234,88,12,0.08);
+        background: #fff;
+    }
+    .form-group textarea { resize: vertical; min-height: 72px; }
+
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+
+    .stok-rendah { color: #dc2626; font-weight: 700; }
+    .action-btn {
+        padding: 6px 14px; border-radius: 8px; font-size: 12px;
+        font-weight: 600; text-decoration: none; border: none;
+        cursor: pointer; transition: all .2s; display: inline-block;
+    }
+    .action-btn.detail { background: #eff6ff; color: #2563eb; }
+    .action-btn.detail:hover { background: #dbeafe; }
+    .action-btn.edit { background: #fff7ed; color: #ea580c; }
+    .action-btn.edit:hover { background: #fde8d8; }
+
+    .pagination-bar {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-top: 16px; font-size: 13px; color: #a8a29e;
+    }
+    .pagination-links { display: flex; gap: 6px; }
+    .page-btn {
+        padding: 6px 12px; border-radius: 8px; font-size: 13px;
+        text-decoration: none; border: 1px solid #e7e5e4;
+        color: #44403c; background: #fff; transition: all .2s;
+    }
+    .page-btn:hover { border-color: #ea580c; color: #ea580c; }
+    .page-btn.active { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .page-btn.disabled { opacity: 0.4; pointer-events: none; }
+
+    .alert-sukses {
+        background: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a;
+        border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px;
+    }
+    .alert-error {
+        background: #fef2f2; border: 1px solid #fecaca; color: #dc2626;
+        border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px;
+    }
+</style>
+
+<div class="page-header">
+    <div class="page-title">Daftar Barang</div>
+    <div class="page-subtitle">Kelola stok dan data barang gudang</div>
+</div>
+
+<div class="page-body">
+
+    <div class="alert-sukses" th:if="${sukses}" th:text="${sukses}"></div>
+    <div class="alert-error" th:if="${error}" th:text="${error}"></div>
+
+    <form th:action="@{/barang}" method="get" class="search-card">
+        <input type="text" name="keyword" th:value="${keyword}" placeholder="Cari berdasarkan nama atau kode barang...">
+        <button type="submit" class="btn-secondary" style="white-space:nowrap;">🔍 Cari</button>
+    </form>
+
+    <div class="toolbar">
+        <h5>Data Barang</h5>
+        <button class="btn-primary" onclick="document.getElementById('modalTambah').classList.add('open')"
+                sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+            + Tambah Barang
+        </button>
+    </div>
+
+    <div class="table-card">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Kode</th>
+                    <th>Nama Barang</th>
+                    <th>Kategori</th>
+                    <th>Satuan</th>
+                    <th>Nama Rak</th>
+                    <th>Stok</th>
+                    <th>Harga</th>
+                    <th style="text-align:center;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:if="${#lists.isEmpty(barangPage.content)}">
+                    <td colspan="8" style="text-align:center; color:#a8a29e; padding: 32px;">
+                        Data barang tidak ditemukan.
+                    </td>
+                </tr>
+                <tr th:each="b : ${barangPage.content}">
+                    <td style="font-weight:600; color:#78716c;" th:text="${b.kode}"></td>
+                    <td th:text="${b.nama}"></td>
+                    <td th:text="${b.kategori?.nama ?: '-'}"></td>
+                    <td th:text="${b.satuan ?: '-'}"></td>
+                    <td th:text="${b.lokasi ?: '-'}"></td>
+                    <td>
+                        <span th:text="${b.stok}"
+                              th:classappend="${b.stok <= b.stokMinimum} ? 'stok-rendah'"></span>
+                        <span th:if="${b.stok <= b.stokMinimum}"
+                              style="font-size:11px; color:#dc2626;"> ⚠ Rendah</span>
+                    </td>
+                    <td th:text="'Rp ' + ${#numbers.formatDecimal(b.harga, 0, 'POINT', 0, 'COMMA')}"></td>
+                    <td style="text-align:center;">
+                        <a th:href="@{/barang/detail/{id}(id=${b.id})}" class="action-btn detail">Detail</a>
+                        <a th:href="@{/barang/edit/{id}(id=${b.id})}" class="action-btn edit"
+                           sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">Edit</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination-bar" th:if="${totalPages > 1}">
+        <span th:text="'Halaman ' + (${currentPage} + 1) + ' dari ' + ${totalPages}"></span>
+        <div class="pagination-links">
+            <a class="page-btn" th:classappend="${currentPage == 0} ? 'disabled'"
+               th:href="@{/barang(page=${currentPage - 1}, keyword=${keyword})}">← Prev</a>
+            <a class="page-btn" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+               th:classappend="${currentPage == i} ? 'active'"
+               th:href="@{/barang(page=${i}, keyword=${keyword})}"
+               th:text="${i + 1}"></a>
+            <a class="page-btn" th:classappend="${currentPage + 1 == totalPages} ? 'disabled'"
+               th:href="@{/barang(page=${currentPage + 1}, keyword=${keyword})}">Next →</a>
+        </div>
+    </div>
+
+</div>
+
+<!-- Modal Tambah Barang -->
+<div class="modal-overlay" id="modalTambah" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div>
+                <div class="modal-title">Tambah Barang Baru</div>
+                <div class="modal-subtitle">Isi data barang dengan lengkap</div>
+            </div>
+            <button class="modal-close" onclick="document.getElementById('modalTambah').classList.remove('open')">✕</button>
+        </div>
+
+        <form th:action="@{/barang/tambah}" th:object="${barang}" method="post">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Kode Barang</label>
+                    <input type="text" th:field="*{kode}" placeholder="contoh: BRG001" required>
+                </div>
+                <div class="form-group">
+                    <label>Nama Barang</label>
+                    <input type="text" th:field="*{nama}" placeholder="Nama barang" required>
+                </div>
+                <div class="form-group">
+                    <label>Kategori</label>
+                    <select th:field="*{kategori}" required>
+                        <option value="">Pilih kategori</option>
+                        <option th:each="kat : ${kategoriList}"
+                                th:value="${kat.id}"
+                                th:text="${kat.nama}"></option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Satuan</label>
+                    <select th:field="*{satuan}" required>
+                        <option value="">Pilih satuan</option>
+                        <option value="Pcs">Pcs</option>
+                        <option value="Box">Box</option>
+                        <option value="Unit">Unit</option>
+                        <option value="Kg">Kg</option>
+                        <option value="Rim">Rim</option>
+                        <option value="Botol">Botol</option>
+                        <option value="Karton">Karton</option>
+                        <option value="Set">Set</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Stok Awal</label>
+                    <input type="number" th:field="*{stok}" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Harga (Rp)</label>
+                    <input type="number" th:field="*{harga}" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Nama Rak</label>
+                    <input type="text" th:field="*{lokasi}" placeholder="contoh: Rak A1">
+                </div>
+                <div class="form-group">
+                    <label>Stok Minimum</label>
+                    <input type="number" th:field="*{stokMinimum}" min="0">
+                </div>
+                <div class="form-group full">
+                    <label>Deskripsi</label>
+                    <textarea th:field="*{deskripsi}" placeholder="Deskripsi barang (opsional)"></textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary"
+                        onclick="document.getElementById('modalTambah').classList.remove('open')">Batal</button>
+                <button type="submit" class="btn-primary">Simpan Barang</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</th:block>

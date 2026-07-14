@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<head><title>Laporan - GudangKu</title></head>
+<body>
+<section>
+
+    <div class="topbar">
+        <div class="topbar-left">
+            <h1>Laporan Inventaris</h1>
+            <p>Rekap data barang dan transaksi gudang</p>
+        </div>
+        <div class="topbar-right">
+            <a th:href="@{/laporan/export/excel(dari=${dari},sampai=${sampai})}"
+               class="btn-primary">
+                📊 Export Excel
+            </a>
+        </div>
+    </div>
+
+    <div class="page-body">
+
+        <div class="dashboard-grid" style="margin-bottom:24px;">
+            <div class="stat-card orange">
+                <div class="stat-top"><div class="stat-icon orange">📦</div></div>
+                <h3>Total Barang Aktif</h3>
+                <h2 th:text="${totalBarang}">0</h2>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-top"><div class="stat-icon green">⬇️</div></div>
+                <h3>Total Masuk</h3>
+                <h2 th:text="${totalMasuk}">0</h2>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-top"><div class="stat-icon blue">⬆️</div></div>
+                <h3>Total Keluar</h3>
+                <h2 th:text="${totalKeluar}">0</h2>
+            </div>
+            <div class="stat-card red">
+                <div class="stat-top"><div class="stat-icon red">⚠️</div></div>
+                <h3>Stok Menipis</h3>
+                <h2 th:text="${stokMenipis}">0</h2>
+            </div>
+        </div>
+
+        <!-- Filter -->
+        <div class="table-card" style="margin-bottom:20px;">
+            <div class="table-card-header">
+                <div class="table-title">Filter Periode</div>
+            </div>
+            <div style="padding:20px 24px;">
+                <form th:action="@{/laporan}" method="get"
+                      style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+                    <div>
+                        <label class="form-label">Dari Tanggal</label>
+                        <input type="date" name="dari" th:value="${dari}" class="form-input" style="width:180px;">
+                    </div>
+                    <div>
+                        <label class="form-label">Sampai Tanggal</label>
+                        <input type="date" name="sampai" th:value="${sampai}" class="form-input" style="width:180px;">
+                    </div>
+                    <button type="submit" class="btn-primary">🔍 Filter</button>
+                    <a th:href="@{/laporan}" class="btn-secondary">Reset</a>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tabel -->
+        <div class="table-card">
+            <div class="table-card-header">
+                <div>
+                    <div class="table-title">Riwayat Transaksi Stok</div>
+                    <div class="table-sub">Semua transaksi masuk dan keluar</div>
+                </div>
+            </div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Kode</th>
+                        <th>Nama Barang</th>
+                        <th>Jenis</th>
+                        <th>Jumlah</th>
+                        <th>Stok Sebelum</th>
+                        <th>Stok Sesudah</th>
+                        <th>Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${#lists.isEmpty(transaksi)}">
+                        <td colspan="8" style="text-align:center;color:#a8a29e;padding:40px;">
+                            Tidak ada data transaksi.
+                        </td>
+                    </tr>
+                    <tr th:each="t : ${transaksi}">
+                        <td th:text="${#temporals.format(t.tanggalTransaksi, 'dd MMM yyyy HH:mm')}" style="color:#78716c;font-size:12px;"></td>
+                        <td style="font-weight:700;color:#ea580c;" th:text="${t.barang?.kode ?: '-'}"></td>
+                        <td style="font-weight:500;" th:text="${t.barang?.nama ?: '-'}"></td>
+                        <td>
+                            <span th:if="${t.jenis.name() == 'MASUK'}" class="badge badge-green">⬇ Masuk</span>
+                            <span th:if="${t.jenis.name() == 'KELUAR'}" class="badge badge-red">⬆ Keluar</span>
+                            <span th:if="${t.jenis.name() == 'PENYESUAIAN'}" class="badge badge-blue">🔄 Penyesuaian</span>
+                        </td>
+                        <td style="font-weight:600;" th:text="${t.jumlah}"></td>
+                        <td th:text="${t.stokSebelum ?: '-'}"></td>
+                        <td th:text="${t.stokSesudah ?: '-'}"></td>
+                        <td style="color:#78716c;" th:text="${t.keterangan ?: '-'}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</section>
+</body>
+</html>
